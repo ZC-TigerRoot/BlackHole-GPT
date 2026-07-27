@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" data-ready="false">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#020202" />
+    <link rel="icon" type="image/png" href="../favicon.png" />
+    <meta
+      name="description"
+      content="An interactive, physically inspired Schwarzschild black hole raytracer rendered in real time with WebGL."
+    />
+    <meta property="og:title" content="GARGANTUA — Schwarzschild Black Hole Raytracer" />
+    <meta property="og:description" content="Integrate light through curved spacetime in real time." />
+    <meta property="og:image" content="../og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>GARGANTUA — Schwarzschild Black Hole Raytracer</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main id="app" aria-label="GARGANTUA interactive black hole raytracer">
+      <canvas id="spacetime" aria-label="Real-time Schwarzschild black hole simulation"></canvas>
+
+      <div class="atmosphere" aria-hidden="true"></div>
+      <div class="scanline" aria-hidden="true"></div>
+
+      <header class="topbar ui-layer">
+        <a class="brand" href="./" aria-label="GARGANTUA home">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <span class="brand-copy">
+            <strong>GARGANTUA</strong>
+            <small>SCHWARZSCHILD RAYTRACER</small>
+          </span>
+        </a>
+
+        <div class="topbar-center" aria-hidden="true">
+          <span>NULL GEODESIC INTEGRATOR</span>
+          <i></i>
+          <span id="utc-clock">T+ 00:00:00</span>
+        </div>
+
+        <nav class="top-actions" aria-label="Simulation actions">
+          <button class="icon-button" id="music-toggle" type="button" aria-label="Toggle atmospheric audio" title="Atmosphere (M)">
+            <span class="sound-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          </button>
+          <button class="text-button" id="help-toggle" type="button" aria-label="Open keyboard guide">KEYS</button>
+          <button class="text-button accent" id="capture-button" type="button" aria-label="Capture image">CAPTURE</button>
+        </nav>
+      </header>
+
+      <section class="telemetry ui-layer" aria-label="Live telemetry">
+        <div class="telemetry-block">
+          <span class="eyebrow">OBSERVER</span>
+          <strong id="observer-distance">12.00 <em>M</em></strong>
+          <small id="observer-inclination">θ 74.0° / φ 0.0°</small>
+        </div>
+        <div class="telemetry-rule"></div>
+        <div class="telemetry-grid">
+          <span>METRIC</span><b>SCHWARZSCHILD</b>
+          <span>HORIZON</span><b>r = 2.000 M</b>
+          <span>PHOTON SPHERE</span><b>r = 3.000 M</b>
+          <span>CRITICAL IMPACT</span><b>b = 5.196 M</b>
+        </div>
+      </section>
+
+      <div class="reticle ui-layer" aria-hidden="true">
+        <i class="reticle-ring"></i>
+        <i class="reticle-h"></i>
+        <i class="reticle-v"></i>
+        <span>OPTICAL AXIS</span>
+      </div>
+
+      <aside class="view-rail ui-layer" aria-label="Camera view presets">
+        <span class="rail-label">OBSERVATION</span>
+        <button class="view-button active" data-view="approach" type="button">
+          <span>01</span><strong>APPROACH</strong><small>84° INCLINATION</small>
+        </button>
+        <button class="view-button" data-view="grazing" type="button">
+          <span>02</span><strong>GRAZING</strong><small>CRITICAL ORBIT</small>
+        </button>
+        <button class="view-button" data-view="polar" type="button">
+          <span>03</span><strong>POLAR</strong><small>DISK NORMAL</small>
+        </button>
+        <button class="view-button" data-view="horizon" type="button">
+          <span>04</span><strong>HORIZON</strong><small>NEAR FIELD</small>
+        </button>
+      </aside>
+
+      <section class="status-strip ui-layer" aria-label="Render status">
+        <div class="status-item live"><i></i><span>RAYTRACER</span><strong id="render-status">NOMINAL</strong></div>
+        <div class="status-item"><span>FRAME</span><strong id="fps-readout">-- FPS</strong></div>
+        <div class="status-item"><span>INTEGRATION</span><strong id="step-readout">144 STEPS</strong></div>
+        <div class="status-item hide-mobile"><span>DISK HITS</span><strong>MULTI-PASS</strong></div>
+      </section>
+
+      <footer class="command-deck ui-layer">
+        <div class="cinema-control">
+          <button id="cinema-toggle" class="round-toggle active" type="button" aria-label="Toggle cinematic camera">
+            <span></span>
+          </button>
+          <div>
+            <span class="eyebrow">CAMERA PATH</span>
+            <strong id="cinema-status">CINEMATIC LOOP</strong>
+          </div>
+        </div>
+
+        <div class="quality-control" role="group" aria-label="Render quality">
+          <span class="eyebrow">RENDER QUALITY</span>
+          <div class="segment">
+            <button data-quality="standard" type="button">STANDARD</button>
+            <button data-quality="high" class="active" type="button">HIGH</button>
+            <button data-quality="cinematic" type="button">CINEMATIC</button>
+          </div>
+        </div>
+
+        <div class="deck-actions">
+          <label class="debug-select">
+            <span>DEBUG VIEW</span>
+            <select id="debug-mode" aria-label="Debug view">
+              <option value="0">0 — BEAUTY</option>
+              <option value="1">1 — STEP COUNT</option>
+              <option value="2">2 — IMPACT PARAMETER</option>
+              <option value="3">3 — CAPTURE MASK</option>
+              <option value="4">4 — DISK CROSSINGS</option>
+              <option value="5">5 — DOPPLER FACTOR</option>
+              <option value="6">6 — REDSHIFT</option>
+              <option value="7">7 — GALAXY ONLY</option>
+              <option value="8">8 — BLOOM MASK</option>
+              <option value="9">9 — RADIAL DEPTH</option>
+            </select>
+          </label>
+          <button class="panel-trigger" id="panel-toggle" type="button" aria-expanded="false" aria-controls="parameter-panel">
+            <span>PARAMETERS</span><strong>21</strong><i></i>
+          </button>
+        </div>
+      </footer>
+
+      <aside id="parameter-panel" class="parameter-panel ui-layer" aria-label="Simulation parameters" aria-hidden="true">
+        <div class="panel-head">
+          <div>
+            <span class="eyebrow">LIVE UNIFORMS</span>
+            <h2>SPACETIME LAB</h2>
+          </div>
+          <button id="panel-close" class="close-button" type="button" aria-label="Close parameters">×</button>
+        </div>
+        <p class="panel-intro">Tune the observer, geodesic integrator, accretion flow and optical pipeline in real time.</p>
+        <div id="parameter-list" class="parameter-list"></div>
+        <div class="panel-footer">
+          <button id="reset-button" type="button">RESET DEFAULTS <span>R</span></button>
+          <small>STATE SAVED LOCALLY</small>
+        </div>
+      </aside>
+
+      <section id="help-modal" class="help-modal ui-layer" role="dialog" aria-modal="true" aria-labelledby="help-title" aria-hidden="true">
+        <div class="help-card">
+          <div class="panel-head">
+            <div><span class="eyebrow">FLIGHT MANUAL</span><h2 id="help-title">CONTROLS</h2></div>
+            <button id="help-close" class="close-button" type="button" aria-label="Close keyboard guide">×</button>
+          </div>
+          <div class="key-grid">
+            <kbd>DRAG</kbd><span>Orbit observer</span>
+            <kbd>SCROLL</kbd><span>Change distance</span>
+            <kbd>SPACE</kbd><span>Cinematic loop</span>
+            <kbd>V</kbd><span>Cycle view preset</span>
+            <kbd>Q</kbd><span>Cycle quality</span>
+            <kbd>P</kbd><span>Parameters</span>
+            <kbd>0—9</kbd><span>Debug views</span>
+            <kbd>M</kbd><span>Atmosphere</span>
+            <kbd>S</kbd><span>Capture PNG</span>
+            <kbd>F</kbd><span>Fullscreen</span>
+            <kbd>R</kbd><span>Reset simulation</span>
+            <kbd>H</kbd><span>This guide</span>
+          </div>
+          <p>Each pixel advances a null ray through Schwarzschild spacetime. Bright arcs are repeated disk crossings around the photon sphere—not geometry.</p>
+        </div>
+      </section>
+
+      <section id="context-overlay" class="context-overlay" aria-live="assertive" aria-hidden="true">
+        <div class="failure-mark" aria-hidden="true"></div>
+        <span class="eyebrow">RENDER PIPELINE INTERRUPTED</span>
+        <h1>SPACETIME CONTEXT LOST</h1>
+        <p>The graphics device stopped responding. Your simulation state is safe.</p>
+        <button id="restore-button" type="button">RESTART RENDERER</button>
+      </section>
+
+      <section id="boot-screen" class="boot-screen" role="status" aria-live="polite">
+        <div class="boot-orbit" aria-hidden="true"><i></i><span></span></div>
+        <p>INITIALIZING NULL GEODESICS</p>
+        <small id="boot-message">Compiling Schwarzschild integrator…</small>
+        <div class="boot-progress"><i></i></div>
+      </section>
+
+      <div id="toast" class="toast ui-layer" role="status" aria-live="polite"></div>
+      <audio id="ambience" src="./audio/gargantua-ambience.wav" preload="none" loop></audio>
+    </main>
+
+    <noscript>
+      <div class="noscript">GARGANTUA requires JavaScript and WebGL to integrate light paths.</div>
+    </noscript>
+
+    <script>
+      document.documentElement.dataset.js = "true";
+      import("./main.js").catch((error) => {
+        console.error("[GARGANTUA] Module load failed", error);
+        const message = document.querySelector("#boot-message");
+        if (message) message.textContent = "The local rendering module could not be loaded.";
+      });
+    </script>
+  </body>
+</html>
